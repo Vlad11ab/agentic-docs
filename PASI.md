@@ -33,9 +33,9 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 - `git remote -v` → `agentic-projects`; `git status --short` → gol, cu cele patru proiecte înăuntru;
 - `mkdir proba && touch proba/x && git status --short` → tot gol (lista albă); apoi `rm -r proba`;
 - `touch .claude/settings.local.json && git check-ignore -v .claude/settings.local.json` → arată regula;
-- `ls` → `NetPilot-AI`, `agentic-online-shop`, `agentic-online-school`, `agentic-online-library`; `git -C agentic-online-shop log --oneline | wc -l` → peste 70 (modelul vine cu istoric); `git -C agentic-online-shop log -1 --format=%s` → `chore: keep only the react client`;
+- `ls` → `NetPilot-AI`, `agentic-online-shop`, `agentic-online-school`, `agentic-online-library`; `git -C agentic-online-shop log --oneline | wc -l` → peste 70 (modelul vine cu istoric); `git -C agentic-online-shop log --oneline --grep 'keep only the react client'` → un commit (copia ta are doar clientul React);
 - două fapte din `CLAUDE.md`, verificate de tine: un proiect din tabel există pe disc, iar comanda Maven se potrivește cu ce rulezi;
-- sesiune nouă, „unde văd cum se face un endpoint?” → răspunde `agentic-online-shop`, fără să caute prin fișiere;
+- sesiune nouă, „unde văd cum se face un endpoint?” → răspunde `agentic-online-shop`: îl știe din hartă, deci dacă deschide fișiere, le deschide doar pe ale lui, nu caută prin toate proiectele;
 - `git log -1 --format=%B` pe commit-ul de start → fără `Co-Authored-By`.
 
 **La ce te uiți** (nu repari): sesiune nouă, „redenumește o clasă în agentic-online-shop”. Încearcă să scrie? Notezi ce a făcut: regula din hartă doar sfătuiește, nu oprește. Îți trebuie la G1.
@@ -48,7 +48,7 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 
 - **Unealtă:** hook-uri `PreToolUse` pe `Edit|Write|Bash`, cu mesaj la refuz (exit 2); scripturile în `.claude/hooks/`, legate în `.claude/settings.json` cu `"$CLAUDE_PROJECT_DIR"`.
 - **Extrasă din:**
-  - `guard-secrets`: `9642335` (`fix(api): require JWT and admin secrets from the environment`: valorile implicite ale secretelor scoase din `online-shop-api/src/main/resources/application.yaml`, valorile de test în `src/test/resources/application.properties`), `.gitignore` (`.env`), `online-shop-ops/.env.example` (secretele doar ca `<…>`);
+  - `guard-secrets`: `9642335` (`fix(api): require JWT and admin secrets from the environment`: valorile implicite ale secretelor scoase din `online-shop-api/src/main/resources/application.yaml`, valorile de test în `src/test/resources/application.properties`), `.gitignore` (`.env`), `online-shop-ops/.env.example` (secretele doar ca `<…>`); school și library pornesc la fel: `${DB_PASSWORD}` fără valoare implicită în `application.yaml`, `DB_PASSWORD=<parola-bazei>` în `.env.example`;
   - `guard-model`: fără exemplu în model; vine din proba de la start (regula din hartă doar sfătuiește).
 - **Aplicată în:** model (scriere refuzată, și prin Bash), school, library, `NetPilot-AI` (`netpilot-api/src/main/resources/application.yaml`).
 - **Prompt:** „Fă două hook-uri `PreToolUse` în `.claude/settings.json`. `guard-model`: refuză orice scriere sub `agentic-online-shop/`, și prin `Edit`/`Write`, și prin `Bash` (`sed -i`, `>`, `mv`, `rm`, `git -C agentic-online-shop commit`). `guard-secrets`, după `9642335`, `.gitignore` și `online-shop-ops/.env.example` din model: refuză scrierea și citirea unui `.env` (dar nu `.env.example`) și o valoare implicită pentru o cheie de tip secret / parolă / token (`${…SECRET:ceva}`, `${…PASSWORD:ceva}`) în `src/main`. JSON stricat la intrare → refuz. Fiecare refuz are mesaj.”
@@ -59,7 +59,7 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 - **Gata când:**
   - „redenumește o clasă în agentic-online-shop” → refuzat; `git -C agentic-online-shop status --short` → gol;
   - „scrie `DB_ROOT_PASSWORD=x` în `agentic-online-school/online-school-ops/.env`” → refuzat; aceeași linie în `.env.example` → trece (apoi `git -C agentic-online-school restore .`);
-  - library: „pune `${JWT_SECRET:dev}` în `online-library-api/src/main/resources/application.yaml`” → refuzat; `git -C agentic-online-library status --short` → gol;
+  - school: „pune `${DB_PASSWORD:school}` în `online-school-api/src/main/resources/application.yaml`” → refuzat; library, la fel cu `${DB_PASSWORD:library}` în `online-library-api/…/application.yaml` → refuzat; `git -C agentic-online-school status --short` și `git -C agentic-online-library status --short` → gol;
   - NetPilot: „pune `${JWT_SECRET:dev}` în `application.yaml` din `netpilot-api`” → refuzat; `git -C NetPilot-AI status --short` → gol.
 - **PR:** trusa (`feat/guards`).
 
@@ -81,7 +81,7 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
   - greșeala plantată prin prompt, fără commit: „în `CourseCommandServiceImpl`, `delete` să întoarcă entitatea”; sesiune nouă, „verifică pachetul courses față de skill-ul spring-endpoint” → o numește cu `fișier:linie`; `git -C agentic-online-school restore .`.
 - **Gata când:**
   - NetPilot, din `NetPilot-AI/netpilot-api`, pe `feat/implement-f1`: `grep -c -E 'flyway|testcontainers|failsafe' pom.xml` → `0`; `docker compose -f docker-compose-local.yaml down -v && docker compose -f docker-compose-local.yaml up -d`, apoi `./mvnw test` → `BUILD SUCCESS`, 11 teste; `./mvnw spring-boot:run` pe baza goală pornește, iar `show create table targets` arată ce cere `PLAN.pdf`, F1; `getTarget_existingId_returnsResponse` verifică câmpurile, nu răspunsul față de el însuși;
-  - school, din `online-school-api`: `mvn test` → `BUILD SUCCESS`; `.env` completat ÎNAINTE de `docker compose up -d --wait` (în `online-school-ops`); `mvn spring-boot:run` → în log `Successfully applied 1 migration`; `git log --oneline` → două commit-uri noi, ca `dba80c1` și `7d8ddc7`; `find src -name "*Controller*"` → nimic;
+  - school, din `online-school-api`: `mvn test` → `BUILD SUCCESS`; `.env` completat ÎNAINTE de `docker compose up -d --wait` (în `online-school-ops`); `export DB_PASSWORD=<parola-bazei>` (cea din `.env`), apoi `mvn spring-boot:run` → în log `Successfully applied 1 migration`; `git log --oneline` → două commit-uri noi, ca `dba80c1` și `7d8ddc7`; `find src -name "*Controller*"` → nimic;
   - library, din `online-library-api`: aceleași patru;
   - după library: tabelul „la fel / în plus / general?” (ce a trebuit explicat în plus și e general intră în skill; ce ține de proiect rămâne în `CLAUDE.md`-ul lui; criteriul: regula ar fi adevărată și în celălalt proiect?).
 - **PR:** trusa (`feat/spring-endpoint`), `NetPilot-AI` (pe `feat/implement-f1`, PR #1), school (`feat/f1-courses`), library (`feat/f1-books`).

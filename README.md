@@ -50,5 +50,6 @@ Fiecare proiect e repo separat (`git -C agentic-online-school …`); lista albă
 - Comenzile: în terminal (zsh), din `~/Documents/agentic-projects`, dacă pasul nu spune altfel.
 - `mvn` în school și library (n-au `mvnw`); în `NetPilot-AI`, `./mvnw`, ca până acum. Docker Desktop pornit înainte de `mvn verify` și de `docker compose`.
 - `.env` îl completezi ÎNAINTE de primul `docker compose up`: MySQL fixează parolele la crearea volumului.
+- School și library: pașii de pornire sunt în `README.md`-ul fiecăruia. `application.yaml` n-are parolă implicită: `export DB_PASSWORD=<parola-bazei>` (cea din `.env`) înainte de `mvn spring-boot:run`, altfel aplicația nu pornește.
 
 Fișa se completează săptămânal, după lecțiile făcute.
