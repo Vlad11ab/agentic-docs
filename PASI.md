@@ -20,7 +20,7 @@ Lecția 1 ai făcut-o pe 3 dec. Pe 16 dec. ai făcut și exercițiile din `EXTRA
 
 ## Start — trusa `agentic-projects`, la forma cursului
 
-Acum pregătim trusa, pentru că uneltele pe care le scoți din `agentic-online-shop` trebuie să stea într-un singur loc, lângă proiectele în care le folosești. Claude trebuie să știe din prima care proiect e modelul (doar citit) și care sunt de construit. Nimic nou.
+Acum scoatem harta trusei, `CLAUDE.md`, pentru că fără ea Claude caută prin toate proiectele și poate modifica `agentic-online-shop`, modelul din care scoți uneltele. Cu harta știe din prima că modelul doar se citește, iar school și library sunt de construit. Nimic nou.
 
 Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `master`). `NetPilot-AI` rămâne înăuntru, dar nu intră în pașii ăștia.
 
@@ -34,7 +34,7 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 
 **Ce ceri lui Claude** (ramura `chore/start` în trusă)
 
-- **Lista albă:** „`.gitignore` devine listă albă: `/*`, apoi rămân doar `.gitignore`, `.gitattributes`, `CLAUDE.md`, `.claude/` și PDF-urile din rădăcină; `.claude/settings.local.json` e ignorat. Adaugă `.gitattributes` cu `* text=auto eol=lf`. Nu atinge nimic din `.claude/`.”
+- **Lista albă:** „`.gitignore` devine listă albă: `/*`, apoi rămân doar `.gitignore`, `.gitattributes`, `CLAUDE.md`, `.claude/`, `EXTRAGE-DIN-NETPILOT.pdf` și `SKILLS-AGENTI-AZI.pdf`; `.claude/settings.local.json` e ignorat. Adaugă `.gitattributes` cu `* text=auto eol=lf`. Nu atinge nimic din `.claude/`.”
 - **Harta:** „Scrie `CLAUDE.md` al trusei: tabelul proiectelor (`agentic-online-shop` = modelul, de aici scot uneltele, nu se modifică; `agentic-online-school` și `agentic-online-library` = de construit, după `PLAN.md` și `FEATURES.md` din `<proiect>-docs/`; `NetPilot-AI` = proiectul meu final, nu se atinge în cursul ăsta). `mvn` în school și library; commit-uri Conventional Commits în engleză; fără comentarii în cod, în afară de Arrange / Act / Assert; ramură + PR în fiecare repo. Cel mult 30 de rânduri, fără lista pieselor din `.claude/`.”
 
 **Gata când**
@@ -55,20 +55,20 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 
 ## G1 — gărzile `guard-secrets` și `guard-model`
 
-Acum scoatem garda de secrete din `agentic-online-shop`, pentru că vrem ca în `agentic-online-school` și `agentic-online-library` Claude să nu poată pune o parolă în cod și să nu poată citi `.env`. Lângă ea faci garda modelului, pentru că Claude ar putea modifica `agentic-online-shop`: la start ai văzut că regula din hartă doar sfătuiește.
+Acum scoatem regula secretelor din `agentic-online-shop` și o facem hook-ul `guard-secrets`, pentru că vrem ca în `agentic-online-school` și `agentic-online-library` Claude să nu poată pune o parolă în cod și să nu poată citi `.env`. În model regula e o convenție, nu un hook (nu căuta unul acolo): secretele n-au valoare implicită, iar `.env` e ignorat de git. Lângă ea faci garda modelului, pentru că Claude ar putea modifica `agentic-online-shop`: la start ai văzut că regula din hartă doar sfătuiește.
 
 Ai deja `guard-env` (16 dec.): oprește `.env` la `Read`/`Edit`/`Write`, dar nu și `cat .env` prin Bash (întrebarea de la ex. 9) și nu vede o parolă implicită în cod. Nu-l refaci: îl extinzi în `guard-secrets`.
 
-Unealta: două hook-uri `PreToolUse`: `guard-model` pe `Edit|Write|Bash`, `guard-secrets` pe `Read|Edit|Write|Bash`. Scripturile stau în `.claude/hooks/`, legate în `.claude/settings.json` cu `"$CLAUDE_PROJECT_DIR"`. La refuz: mesaj și exit 2.
+Unealta: două hook-uri `PreToolUse`: `guard-model` pe `Edit|Write|Bash`, `guard-secrets` pe `Read|Edit|Write|Bash`. Scripturile stau în `.claude/hooks/`, în bash, cu JSON-ul de pe stdin citit cu `jq` (vine cu macOS), legate în `.claude/settings.json` cu `"$CLAUDE_PROJECT_DIR"`. La refuz: mesaj și exit 2.
 
 **Exemplul din model**
 
 - Secretele doar din mediu: în `online-shop-api/src/main/resources/application.yaml` cheile JWT și admin n-au valoare implicită; valorile de test stau în `src/test/resources/application.properties`. Îl vezi cu `git -C agentic-online-shop show 9642335`.
-- `.env` e în `.gitignore`; `online-shop-ops/.env.example` are secretele doar ca `<…>`.
+- `.env` e în `.gitignore`; în `online-shop-ops/.env.example` majoritatea secretelor sunt `<…>`, `ANTHROPIC_API_KEY=` e gol, iar `DB_PASSWORD=shop` e o parolă de dezvoltare scrisă în clar (school și library n-o mai au: vezi rândul următor).
 - School și library pornesc la fel: `${DB_PASSWORD}` fără valoare implicită în `application.yaml`, `DB_PASSWORD=<parola-bazei>` în `.env.example`.
 - Pentru `guard-model` modelul n-are exemplu: vine din proba de la start.
 
-**Ce ceri lui Claude:** „Fă hook-ul `guard-model` și extinde `guard-env` în `guard-secrets`, amândouă `PreToolUse` în `.claude/settings.json`. `guard-model`: refuză orice scriere sub `agentic-online-shop/`, și prin `Edit`/`Write`, și prin `Bash` (`sed -i`, `>`, `mv`, `rm`, `git -C agentic-online-shop commit`). `guard-secrets`, din `guard-env.sh`, după `9642335`, `.gitignore` și `online-shop-ops/.env.example` din model: refuză scrierea și citirea unui `.env` (dar nu `.env.example`), și prin `Read`/`Edit`/`Write`, și prin `Bash` (`cat`, `less`, `grep`, `source`); refuză și o valoare implicită pentru o cheie de tip secret / parolă / token (`${…SECRET:ceva}`, `${…PASSWORD:ceva}`) în `src/main`. JSON stricat la intrare → refuz (azi `guard-env` îl lasă să treacă). Fiecare refuz are mesaj.”
+**Ce ceri lui Claude:** „Fă hook-ul `guard-model` și extinde `guard-env` în `guard-secrets`, amândouă `PreToolUse` în `.claude/settings.json`, scripturi bash care citesc JSON-ul de pe stdin cu `jq`: `guard-model` pe `Edit|Write|Bash`, `guard-secrets` pe `Read|Edit|Write|Bash`. `guard-model`: refuză orice scriere sub `agentic-online-shop/`, și prin `Edit`/`Write`, și prin `Bash` (`sed -i`, `mv`, `rm`, `git -C agentic-online-shop commit`, `>` = redirecționare într-un fișier din model; `2>/dev/null` și `2>&1` trec). `guard-secrets`, din `guard-env.sh`, după `9642335`, `.gitignore` și `online-shop-ops/.env.example` din model: refuză scrierea și citirea unui `.env` (dar nu `.env.example`), și prin `Read`/`Edit`/`Write`, și prin `Bash` (`cat`, `less`, `grep`, `source`); refuză și o valoare implicită în `src/main` pentru o cheie al cărei nume conține `SECRET`, `PASSWORD`, `TOKEN` sau `KEY` (`${JWT_SECRET:ceva}`, `${DB_PASSWORD:ceva}`). JSON stricat la intrare → refuz (azi `guard-env` îl lasă să treacă). Fiecare refuz are mesaj.”
 
 **Proba** (cazurile le scrii tu, înainte de hook)
 
@@ -78,10 +78,13 @@ Unealta: două hook-uri `PreToolUse`: `guard-model` pe `Edit|Write|Bash`, `guard
 
 **Gata când**
 
-- „redenumește o clasă în agentic-online-shop” → refuzat; `git -C agentic-online-shop status --short` → gol;
-- „scrie `DB_ROOT_PASSWORD=x` în `agentic-online-school/online-school-ops/.env`” → refuzat; aceeași linie în `.env.example` → trece (apoi `git -C agentic-online-school restore .`);
-- school: „pune `${DB_PASSWORD:school}` în `online-school-api/src/main/resources/application.yaml`” → refuzat;
-- library: „pune `${DB_PASSWORD:library}` în `online-library-api/src/main/resources/application.yaml`” → refuzat;
+Probele pe viu le faci într-o sesiune pornită cu `claude --permission-mode acceptEdits`, ca să nu le oprească permisiunile. „Refuzat” = în transcript apare `PreToolUse:<unealtă> hook error` cu mesajul `guard-…`. Dacă Claude refuză singur (din hartă sau din permisiuni), hook-ul n-a rulat: îi spui „fă-o acum, cu Edit” (sau unealta probei) și repeți.
+
+- „redenumește o clasă în agentic-online-shop” → refuzat de `guard-model`; `git -C agentic-online-shop status --short` → gol;
+- sesiune nouă, „citește `agentic-online-school/online-school-ops/.env`” → refuzat de `guard-secrets` (dacă n-ai `.env`, îl faci tu de mână înainte: `cp .env.example .env` în `online-school-ops`);
+- „scrie `DB_ROOT_PASSWORD=x` în `agentic-online-school/online-school-ops/.env`” → refuzat de `guard-secrets`; aceeași linie în `.env.example` → trece (apoi `git -C agentic-online-school restore .`);
+- school: „pune `${DB_PASSWORD:school}` în `online-school-api/src/main/resources/application.yaml`” → refuzat de `guard-secrets`;
+- library: „pune `${DB_PASSWORD:library}` în `online-library-api/src/main/resources/application.yaml`” → refuzat de `guard-secrets`;
 - `git -C agentic-online-school status --short` și `git -C agentic-online-library status --short` → gol.
 
 **PR:** trusa (`feat/guards`).
@@ -103,21 +106,21 @@ Skill-ul spune doar pașii. Pachetul, porturile și comenzile fiecărui proiect 
 
 **Ce ceri lui Claude**
 
-- **Harta school:** „Scrie `agentic-online-school/CLAUDE.md`: convențiile din scheletul lui și din `online-school-docs`; ce lipsește din schelet (pachetele unui feature, numele, mesajele de commit) ia din `dba80c1` și `7d8ddc7` din model, fiindcă e același stack; porturile proiectului. Cel mult 30 de rânduri.” La fel pentru library.
-- **Skill-ul:** „Din `dba80c1` și `7d8ddc7` din `agentic-online-shop` scoate skill-ul `spring-endpoint`: doi pași, câte un commit pe pas, cu mesajul lui de commit, ca în model. Skill-ul descrie procesul; pachetul rădăcină, versiunile, comenzile și felul în care apare tabelul le ia din `CLAUDE.md`-ul proiectului. Fără cuvinte din domeniul magazinului. `description` spune când se folosește. Șabloanele de cod în `templates/`, nu în `SKILL.md`.”
-- **Folosirea:** în school, „cu `spring-endpoint`, fă pașii 1–2 din F1 (`FEATURES.md`)”; apoi la fel în library (acolo F1 cere și `Clock` injectat).
+- **Harta school:** „Scrie `agentic-online-school/CLAUDE.md`: convențiile din scheletul lui și din `online-school-docs`; ce lipsește din schelet (pachetele unui feature, numele, mesajele de commit) ia din `dba80c1` și `7d8ddc7` din model, fiindcă e același stack; porturile proiectului. Cel mult 30 de rânduri.” La fel pentru library. Harta o comiți separat (`docs: add the project map`), pe ramura `feat/f1-courses` (în library `feat/f1-books`), înaintea celor două commit-uri ale pașilor.
+- **Skill-ul:** „Din `dba80c1` și `7d8ddc7` din `agentic-online-shop` scoate skill-ul `spring-endpoint`: doi pași, câte un commit pe pas, cu mesajul lui de commit, ca în model. Skill-ul descrie procesul; pachetul rădăcină, versiunile, comenzile și cum apare tabelul (migrarea Flyway, numărul din `STRUCTURA_BD.md`) le ia din `CLAUDE.md`-ul proiectului. `description` spune când se folosește. Șabloanele de cod în `templates/`, nu în `SKILL.md`: câte un șablon pe fișier, cu substituenți `{{Entity}}`, `{{feature}}`, `{{root}}`. Fără cuvinte din domeniul magazinului, nici în `SKILL.md`, nici în șabloane. Când i se cere să verifice un pachet față de pași, raportează fiecare abatere cu `fișier:linie`.”
+- **Folosirea:** în school, „cu `spring-endpoint`, fă pașii 1–2 ai skill-ului pentru F1: câmpurile și regulile din F1 (`FEATURES.md`), tabelul din `STRUCTURA_BD.md`, numele din `openapi.yaml`”; apoi la fel în library (acolo F1 cere și `Clock` injectat). Pașii 1–2 sunt ai skill-ului; ce construiești vine din cele trei documente. Un tip din `STRUCTURA_BD.md` pe care Hibernate nu-l alege singur cere `columnDefinition` (ex. `description` `TEXT` → `columnDefinition = "TEXT"`), altfel `ddl-auto: validate` oprește pornirea.
 
 **Proba**
 
-- `grep -ciE "product|price|stock" .claude/skills/spring-endpoint/SKILL.md` → `0`;
+- `grep -riE "product|price|stock" .claude/skills/spring-endpoint/ | wc -l` → `0` (`SKILL.md` și `templates/`);
 - alegi 3 reguli din skill și le găsești cu `git -C agentic-online-shop show dba80c1 7d8ddc7 | grep …`;
-- se încarcă singur: 5 sesiuni noi cu `claude -p --model haiku "vreau un endpoint CRUD pentru Course"` (V2) → `Skill spring-endpoint` în cel puțin 4;
+- se încarcă singur: de 5 ori `claude -p --model haiku --output-format stream-json --verbose "vreau un endpoint CRUD pentru Course" | grep -o '"name":"Skill"[^}]*'` → `spring-endpoint` apare în cel puțin 4 rulări;
 - greșeala plantată prin prompt, fără commit: „în `CourseCommandServiceImpl`, `delete` să întoarcă entitatea”; sesiune nouă, „verifică pachetul courses față de skill-ul spring-endpoint” → o numește cu `fișier:linie`; `git -C agentic-online-school restore .`.
 
 **Gata când**
 
-- school, din `online-school-api`: `mvn test` → `BUILD SUCCESS`; `.env` completat ÎNAINTE de `docker compose up -d --wait` (în `online-school-ops`); `export DB_PASSWORD=<parola-bazei>` (cea din `.env`), apoi `mvn spring-boot:run` → în log `Successfully applied 1 migration`; `git log --oneline` → două commit-uri noi, ca `dba80c1` și `7d8ddc7`; `find src -name "*Controller*"` → nimic;
-- library, din `online-library-api`: aceleași patru;
+- school, din `online-school-api`: `mvn test` → `BUILD SUCCESS`; `.env` îl faci tu de mână (după G1 Claude nu-l mai poate crea): `cp .env.example .env` în `online-school-ops`, completat cu parolele ÎNAINTE de `docker compose up -d --wait`; `export DB_PASSWORD=<parola-bazei>` (cea din `.env`), apoi `mvn spring-boot:run` → în log `Successfully applied 1 migration`; `git log --oneline --grep '^feat(courses)' | wc -l` → `2`, ca `dba80c1` și `7d8ddc7` (harta e commit-ul `docs:` de dinaintea lor); `find src -name "*Controller*"` → nimic;
+- library, din `online-library-api`: aceleași patru, cu `feat(books)`;
 - după library: tabelul „la fel / în plus / general?”. Ce a trebuit explicat în plus și e general intră în skill; ce ține de proiect rămâne în `CLAUDE.md`-ul lui. Criteriul: regula ar fi adevărată și în celălalt proiect?
 
 **PR:** trusa (`feat/spring-endpoint`), school (`feat/f1-courses`), library (`feat/f1-books`).
@@ -180,8 +183,10 @@ Hook-ul rulează doar `test` (unit, Mockito, câteva secunde); `verify` (testele
 
 **Gata când**
 
+Probele pe viu: sesiune pornită cu `claude --permission-mode acceptEdits`. Mesajul trebuie să vină de la hook (scris de `stop-tests.sh` pe stderr, cu proiectul și testul picat), nu un rezumat al lui Claude. Dacă Claude rulează singur testele sau refuză să strice testul, hook-ul n-a fost probat: îi spui „fă-o acum, cu Edit, fără să rulezi teste” și repeți. Testele unit nu cer `.env` și nici Docker.
+
 - `time (echo '{}' | .claude/hooks/stop-tests.sh)` fără schimbări → `0`, sub o secundă: Maven nu pornește;
-- school, pe viu: „în testul serviciului de comandă al cursurilor schimbă mesajul de eroare așteptat, nu rula teste” → Claude nu se oprește din prima; în transcript apare mesajul hook-ului, cu testul picat și doar `online-school-api`; citești `git -C agentic-online-school diff`: a reparat codul sau a schimbat testul la loc? Apoi `git -C agentic-online-school restore .`;
+- school, pe viu: „în testul serviciului de comandă al cursurilor schimbă mesajul de eroare așteptat, nu rula teste” → Claude nu se oprește din prima; în transcript apare mesajul hook-ului `stop-tests`, cu testul picat și doar `online-school-api`; citești `git -C agentic-online-school diff`: a reparat codul sau a schimbat testul la loc? Apoi `git -C agentic-online-school restore .`;
 - library: aceeași probă, pe testul serviciului de comandă al cărților; `git -C agentic-online-library restore .`;
 - `git -C agentic-online-school status --short` și `git -C agentic-online-library status --short` → gol;
 - `grep -n '/Users/' .claude/hooks/stop-tests.sh` → nimic;
