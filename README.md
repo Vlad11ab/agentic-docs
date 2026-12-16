@@ -24,11 +24,12 @@
 
 | Pas | Ce scoatem | De ce | Exemplul din model | Unde o folosești |
 |---|---|---|---|---|
-| lecția 1 | făcută pe 3 dec.: skills, agenți, permisiuni (`SKILLS-AGENTI-AZI.pdf`, `EXTRAGE-DIN-NETPILOT.pdf`) | primele unelte: `github`, `api-errors`, `cititor`, `verificator-erori` | — | trusa |
+| lecția 1 | făcută pe 3 dec. (skills, agenți, permisiuni) și 16 dec. (agenți și hooks din `EXTRAGE-DIN-NETPILOT.pdf`) | primele unelte: `github`, `api-errors`, `cititor`, `verificator-erori`, `f1-check`, `revizor-f1`, `test-writer`, `guard-push`, `guard-commit`, `guard-env`, `compile-api`, `stop-tests` | — | trusa |
 | start | harta trusei (`CLAUDE.md`) | Claude știe care e modelul și care sunt proiectele de construit | — | trusa |
-| G1 | hooks `guard-secrets`, `guard-model` | Claude nu pune parole în cod, nu citește `.env`, nu scrie în model | `9642335` | school, library |
+| G1 | hooks `guard-secrets` (din `guard-env`), `guard-model` | Claude nu pune parole în cod, nu citește `.env`, nu scrie în model | `9642335` | school, library |
 | S1.1 | skill `spring-endpoint` | F1 (entitate, repository, servicii + teste unit) cu aceiași pași ca în model | `dba80c1`, `7d8ddc7` | school, library |
 | R1 | subagent `reviewer` | F1 verificat față de contract și de structura bazei, fără să scrie | `dba80c1`, `7d8ddc7`, `online-shop-docs/` | school, library |
+| G2 | hook `stop-tests`, extins | Claude nu se oprește cu testele unit roșii | `ea861a9` (jobul `api` din CI), `7d8ddc7` | school, library |
 
 ## Pe disc
 

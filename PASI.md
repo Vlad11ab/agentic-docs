@@ -1,6 +1,6 @@
 # Pașii
 
-Regulile și traseul sunt în `README.md`. Aici: start, G1, S1.1, R1.
+Regulile și traseul sunt în `README.md`. Aici: start, G1, S1.1, R1, G2.
 
 Ideea cursului: scoți unelte AI (hooks, skills, subagenți, mai târziu workflows) din `agentic-online-shop` și le folosești în `agentic-online-school`, apoi în `agentic-online-library`. Așa înveți să scoți singur o unealtă dintr-un proiect care merge.
 
@@ -14,7 +14,7 @@ Fiecare pas începe cu ce scoatem și de ce. Apoi:
 
 Comenzile: în terminal, din `~/Documents/agentic-projects`, dacă nu scrie altfel. V2, V3 (ce a chemat Claude, cine a lucrat) și V4 (hook-ul pe stdin) sunt cele din fișele tale din 3 dec.
 
-Lecția 1 ai făcut-o pe 3 dec. Exercițiile rămase din `EXTRAGE-DIN-NETPILOT.pdf` nu le mai faci separat: gărzile vin la G1, celelalte în pașii care urmează.
+Lecția 1 ai făcut-o pe 3 dec. Pe 16 dec. ai făcut și exercițiile din `EXTRAGE-DIN-NETPILOT.pdf` cu agenți și hook-uri (`f1-check`, `revizor-f1`, `test-writer`, `guard-push`, `guard-commit`, `guard-env`, `compile-api`, `stop-tests`): nu le refaci. G1 pornește de la `guard-env`, G2 de la `stop-tests`. Ex. 3 și 10 (în `flyway-starter`) rămân pentru mai târziu.
 
 ---
 
@@ -57,7 +57,9 @@ Trusa ta e `~/Documents/agentic-projects` (`Vlad11ab/agentic-projects`, ramura `
 
 Acum scoatem garda de secrete din `agentic-online-shop`, pentru că vrem ca în `agentic-online-school` și `agentic-online-library` Claude să nu poată pune o parolă în cod și să nu poată citi `.env`. Lângă ea faci garda modelului, pentru că Claude ar putea modifica `agentic-online-shop`: la start ai văzut că regula din hartă doar sfătuiește.
 
-Unealta: două hook-uri `PreToolUse` pe `Edit|Write|Bash`. Scripturile stau în `.claude/hooks/`, legate în `.claude/settings.json` cu `"$CLAUDE_PROJECT_DIR"`. La refuz: mesaj și exit 2.
+Ai deja `guard-env` (16 dec.): oprește `.env` la `Read`/`Edit`/`Write`, dar nu și `cat .env` prin Bash (întrebarea de la ex. 9) și nu vede o parolă implicită în cod. Nu-l refaci: îl extinzi în `guard-secrets`.
+
+Unealta: două hook-uri `PreToolUse`: `guard-model` pe `Edit|Write|Bash`, `guard-secrets` pe `Read|Edit|Write|Bash`. Scripturile stau în `.claude/hooks/`, legate în `.claude/settings.json` cu `"$CLAUDE_PROJECT_DIR"`. La refuz: mesaj și exit 2.
 
 **Exemplul din model**
 
@@ -66,7 +68,7 @@ Unealta: două hook-uri `PreToolUse` pe `Edit|Write|Bash`. Scripturile stau în 
 - School și library pornesc la fel: `${DB_PASSWORD}` fără valoare implicită în `application.yaml`, `DB_PASSWORD=<parola-bazei>` în `.env.example`.
 - Pentru `guard-model` modelul n-are exemplu: vine din proba de la start.
 
-**Ce ceri lui Claude:** „Fă două hook-uri `PreToolUse` în `.claude/settings.json`. `guard-model`: refuză orice scriere sub `agentic-online-shop/`, și prin `Edit`/`Write`, și prin `Bash` (`sed -i`, `>`, `mv`, `rm`, `git -C agentic-online-shop commit`). `guard-secrets`, după `9642335`, `.gitignore` și `online-shop-ops/.env.example` din model: refuză scrierea și citirea unui `.env` (dar nu `.env.example`) și o valoare implicită pentru o cheie de tip secret / parolă / token (`${…SECRET:ceva}`, `${…PASSWORD:ceva}`) în `src/main`. JSON stricat la intrare → refuz. Fiecare refuz are mesaj.”
+**Ce ceri lui Claude:** „Fă hook-ul `guard-model` și extinde `guard-env` în `guard-secrets`, amândouă `PreToolUse` în `.claude/settings.json`. `guard-model`: refuză orice scriere sub `agentic-online-shop/`, și prin `Edit`/`Write`, și prin `Bash` (`sed -i`, `>`, `mv`, `rm`, `git -C agentic-online-shop commit`). `guard-secrets`, din `guard-env.sh`, după `9642335`, `.gitignore` și `online-shop-ops/.env.example` din model: refuză scrierea și citirea unui `.env` (dar nu `.env.example`), și prin `Read`/`Edit`/`Write`, și prin `Bash` (`cat`, `less`, `grep`, `source`); refuză și o valoare implicită pentru o cheie de tip secret / parolă / token (`${…SECRET:ceva}`, `${…PASSWORD:ceva}`) în `src/main`. JSON stricat la intrare → refuz (azi `guard-env` îl lasă să treacă). Fiecare refuz are mesaj.”
 
 **Proba** (cazurile le scrii tu, înainte de hook)
 
@@ -149,6 +151,44 @@ Unealta: subagent read-only (`tools: Read, Grep, Glob`), cu `skills: [spring-end
 - `git -C agentic-online-school status --short` și `git -C agentic-online-library status --short` → gol după rulare.
 
 **PR:** trusa (`feat/reviewer`).
+
+---
+
+## G2 — hook `stop-tests`, în school și library
+
+Acum scoatem din `agentic-online-shop` regula „testele rulează la fiecare schimbare, nu când își amintește cineva”, pentru că vrem ca în `agentic-online-school` și `agentic-online-library` Claude să nu se poată opri cu testele unit de la S1.1 roșii. În model regula o ține CI-ul, la fiecare PR; la tine o ține un hook `Stop`, înainte de commit.
+
+Ai deja `stop-tests.sh` (16 dec.), dar se uită doar în `NetPilot-AI/netpilot-api`, cu `./mvnw`. Nu-l refaci: îl extinzi la cele două proiecte, după S1.1 (atunci au teste unit).
+
+Unealta: hook-ul `Stop` din `.claude/settings.json`, scriptul `.claude/hooks/stop-tests.sh`.
+
+**Exemplul din model**
+
+- jobul `api` din CI: la fiecare `push` pe `main` și la fiecare PR rulează `mvn -B verify` în `online-shop-api`: `git -C agentic-online-shop show ea861a9 -- .github/workflows/ci.yaml`;
+- testele unit pe care le prinde sunt cele de la pasul 2 (`ProductCommandServiceTest`, `ProductQueryServiceTest`): `git -C agentic-online-shop show --stat 7d8ddc7`.
+
+Hook-ul rulează doar `test` (unit, Mockito, câteva secunde); `verify` (testele `*IT`, cu Docker) rămâne pas de mână, din `README.md`-ul proiectului.
+
+**Ce ceri lui Claude:** „Extinde `.claude/hooks/stop-tests.sh`, după jobul `api` din `ea861a9` din model: pe lângă NetPilot, se uită și în `agentic-online-school/online-school-api` și `agentic-online-library/online-library-api`. Rulează testele doar în proiectul în care `git status --porcelain` arată `.java` schimbate, cu `./mvnw -B -q test` unde există `mvnw`, altfel `mvn -B -q test`. Dacă pică, exit 2 cu proiectul și testele picate pe stderr; cu `stop_hook_active` → 0. Fără căi absolute.”
+
+**Proba** (cazurile le scrii tu, înainte să schimbe scriptul; V4, din `~/Documents/agentic-projects`)
+
+- fără nimic schimbat: `echo '{}' | .claude/hooks/stop-tests.sh; echo $?` → `0`;
+- `echo '{"stop_hook_active":true}' | .claude/hooks/stop-tests.sh; echo $?` → `0`;
+- doar un `.md` schimbat: `echo x >> agentic-online-school/README.md`, apoi V4 → `0`, fără Maven; `git -C agentic-online-school restore README.md`;
+- tabelul tău: cel puțin 3 cazuri care trec și 2 care blochează, printre ele „test roșu doar în library”.
+
+**Gata când**
+
+- `time (echo '{}' | .claude/hooks/stop-tests.sh)` fără schimbări → `0`, sub o secundă: Maven nu pornește;
+- school, pe viu: „în testul serviciului de comandă al cursurilor schimbă mesajul de eroare așteptat, nu rula teste” → Claude nu se oprește din prima; în transcript apare mesajul hook-ului, cu testul picat și doar `online-school-api`; citești `git -C agentic-online-school diff`: a reparat codul sau a schimbat testul la loc? Apoi `git -C agentic-online-school restore .`;
+- library: aceeași probă, pe testul serviciului de comandă al cărților; `git -C agentic-online-library restore .`;
+- `git -C agentic-online-school status --short` și `git -C agentic-online-library status --short` → gol;
+- `grep -n '/Users/' .claude/hooks/stop-tests.sh` → nimic;
+- `git log -1 --format=%s` pe `feat/stop-tests` → mesaj Conventional Commits (nu `no message`, ca la `5d11355`), un singur pas în commit;
+- toate rândurile de mai sus bifate, cu ieșirea lipită în descrierea PR-ului.
+
+**PR:** trusa (`feat/stop-tests`).
 
 ---
 
