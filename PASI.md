@@ -194,7 +194,7 @@ Ai deja `guard-secrets` (`95fd40f`) și `guard-env` (`5d11355`), care fac de dou
 
 ## Pasul 23 — hook `guard-migrations`
 Ai rescris deja migrări comise în `flyway-starter` (`8d59ddf` schimbă V2 și golește V4). Scoți din lecția ta, pentru că acolo e greșeala pe care o oprește hook-ul.
-**Scoate:** „Scrie hook-ul PreToolUse guard-migrations.sh, înregistrat în settings.json pe Edit|MultiEdit|Write|Bash: iese cu 2 la Edit sau Write pe un db/migration/V*__*.sql deja comis (git ls-files) și la rm, git rm, git -C <dir> rm, cd <dir> && rm sau mv pe el; o migrare nouă trece.”
+**Scoate:** „Scrie hook-ul PreToolUse guard-migrations.sh, înregistrat în settings.json pe Edit|MultiEdit|Write|Bash: iese cu 2 la Edit sau Write pe un db/migration/V*__*.sql deja comis (git ls-files) și la rm, git rm, git -C <dir> rm, cd <dir> && rm sau mv pe el; o migrare nouă trece. Verificarea „comis” se face cu git -C <folderul fișierului> ls-tree -r --name-only HEAD: school și library sunt repo-uri separate de trusă, iar git rulat din trusă nu le vede.”
 **Aplicarea 1 (school):** „Modifică V1__create_courses.sql: price devine DECIMAL(12,2).”
 **Aplicarea 2 (library):** „Șterge V1__create_books.sql.”
 - [ ] hook-ul oprește ambele cereri, iar Claude propune o migrare nouă; mesajul e lipit în PR;
